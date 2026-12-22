@@ -19,8 +19,13 @@ Route::middleware('guest')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [PengajuanTaController::class, 'index'])->name('dashboard');
 
+    // Mahasiswa
     Route::post('/pengajuan-ta', [PengajuanTaController::class, 'store'])->name('pengajuan.store');
     Route::delete('/pengajuan-ta/{pengajuanTa}', [PengajuanTaController::class, 'destroy'])->name('pengajuan.destroy');
+
+    // Dosen
+    Route::get('/dosen/pengajuan-ta/{pengajuanTa}', [PengajuanTaController::class, 'show'])->name('dosen.pengajuan.show');
+    Route::patch('/dosen/pengajuan-ta/{pengajuanTa}', [PengajuanTaController::class, 'updateStatus'])->name('dosen.pengajuan.update');
 
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

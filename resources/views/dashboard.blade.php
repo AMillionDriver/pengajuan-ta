@@ -56,12 +56,132 @@
 
     <main class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
         @if (auth()->user()->isDosen())
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-                <h1 class="text-xl font-bold text-slate-900">Halo, {{ auth()->user()->name }}</h1>
-                <p class="mt-2 text-sm text-slate-600">
-                    Anda masuk sebagai <span class="font-semibold text-teal-700">Dosen</span>. Halaman review pengajuan TA untuk dosen akan dibuat pada tahap selanjutnya.
+            {{-- Dosen Header --}}
+            <div class="mb-6">
+                <h1 class="text-2xl font-bold tracking-tight text-slate-900">Dashboard Dosen</h1>
+                <p class="mt-1 text-sm text-slate-600">
+                    Halo, <span class="font-medium text-slate-800">{{ auth()->user()->name }}</span>. Tinjau daftar pengajuan judul TA dari mahasiswa, buka detail untuk menandai sudah dibaca, dan perbarui statusnya.
                 </p>
             </div>
+
+            {{-- Stats Summary Dosen --}}
+            <section aria-label="Ringkasan pengajuan dosen" class="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+                <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+                    <p class="text-xs font-medium text-slate-500">Total Pengajuan</p>
+                    <p class="mt-1 text-2xl font-bold text-slate-900">{{ $stats['total'] }}</p>
+                </div>
+                <div class="rounded-xl border border-amber-200/80 bg-amber-50/60 p-4 shadow-xs">
+                    <p class="text-xs font-medium text-amber-800">Belum Dibaca</p>
+                    <p class="mt-1 text-2xl font-bold text-amber-950">{{ $stats['belum_dibaca'] }}</p>
+                </div>
+                <div class="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-4 shadow-xs">
+                    <p class="text-xs font-medium text-indigo-700">Menunggu Review</p>
+                    <p class="mt-1 text-2xl font-bold text-indigo-900">{{ $stats['menunggu'] }}</p>
+                </div>
+                <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/50 p-4 shadow-xs">
+                    <p class="text-xs font-medium text-emerald-700">Disetujui</p>
+                    <p class="mt-1 text-2xl font-bold text-emerald-900">{{ $stats['disetujui'] }}</p>
+                </div>
+            </section>
+
+            {{-- Filter Tabs --}}
+            @php
+                $filters = [
+                    '' => 'Semua',
+                    'belum_dibaca' => 'Belum Dibaca',
+                    'menunggu' => 'Menunggu',
+                    'disetujui' => 'Disetujui',
+                    'revisi' => 'Revisi',
+                    'ditolak' => 'Ditolak',
+                ];
+            @endphp
+            <nav aria-label="Filter pengajuan" class="mb-4 flex flex-wrap gap-2">
+                @foreach ($filters as $value => $label)
+                    @php
+                        $isActive = ($activeFilter ?? '') === $value;
+                    @endphp
+                    <a
+                        href="{{ $value === '' ? route('dashboard') : route('dashboard', ['filter' => $value]) }}"
+                        class="rounded-full px-3.5 py-1.5 text-xs font-semibold transition {{ $isActive ? 'bg-indigo-600 text-white shadow-xs' : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-50' }}"
+                    >
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </nav>
+
+            {{-- Daftar Pengajuan Mahasiswa --}}
+            <section aria-labelledby="dosen-list-heading" class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:p-6">
+                <div class="mb-4 flex items-center justify-between">
+                    <h2 id="dosen-list-heading" class="text-base font-bold text-slate-900">
+                        Daftar Pengajuan Mahasiswa
+                    </h2>
+                    <span class="text-xs font-medium text-slate-500">
+                        {{ $pengajuans->count() }} judul ditampilkan
+                    </span>
+                </div>
+
+                @if ($pengajuans->isEmpty())
+                    <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-10 text-center">
+                        <p class="text-sm font-medium text-slate-700">Tidak ada pengajuan untuk filter ini</p>
+                        <p class="mt-1 text-xs text-slate-500">
+                            Pengajuan baru dari mahasiswa akan otomatis muncul di sini.
+                        </p>
+                    </div>
+                @else
+                    <ul class="space-y-3">
+                        @foreach ($pengajuans as $pengajuan)
+                            <li class="rounded-xl border p-4 transition hover:border-indigo-300 {{ $pengajuan->is_read ? 'border-slate-200 bg-white' : 'border-indigo-200 bg-indigo-50/30' }}">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 {{ $pengajuan->statusBadgeClasses() }}">
+                                            {{ $pengajuan->statusLabel() }}
+                                        </span>
+
+                                        @if ($pengajuan->is_read)
+                                            <span class="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-xs font-medium text-teal-800 ring-1 ring-teal-200">
+                                                <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                                    <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
+                                                </svg>
+                                                Sudah dibaca
+                                            </span>
+                                        @else
+                                            <span class="inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-300">
+                                                Baru / Belum dibaca
+                                            </span>
+                                        @endif
+                                    </div>
+
+                                    <time datetime="{{ $pengajuan->submitted_at->toIso8601String() }}" class="text-xs text-slate-500">
+                                        {{ $pengajuan->submitted_at->translatedFormat('d M Y, H:i') }}
+                                    </time>
+                                </div>
+
+                                <div class="mt-2.5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div class="min-w-0">
+                                        <h3 class="text-sm font-semibold leading-snug text-slate-900 sm:text-base">
+                                            {{ $pengajuan->judul }}
+                                        </h3>
+                                        <p class="mt-1 text-xs text-slate-600">
+                                            Mahasiswa: <span class="font-medium text-slate-800">{{ $pengajuan->user->name }}</span>
+                                            <span class="text-slate-400">({{ $pengajuan->user->email }})</span>
+                                        </p>
+                                    </div>
+
+                                    <a
+                                        href="{{ route('dosen.pengajuan.show', $pengajuan) }}"
+                                        class="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+                                    >
+                                        <span>Buka Detail</span>
+                                        <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                                            <path fill-rule="evenodd" d="M3 10a.75.75 0 0 1 .75-.75h10.638L10.23 5.29a.75.75 0 1 1 1.04-1.08l5.5 5.25a.75.75 0 0 1 0 1.08l-5.5 5.25a.75.75 0 1 1-1.04-1.08l4.158-3.96H3.75A.75.75 0 0 1 3 10Z" clip-rule="evenodd" />
+                                        </svg>
+                                    </a>
+                                </div>
+                            </li>
+                        @endforeach
+                    </ul>
+                @endif
+            </section>
         @else
             {{-- Flash Messages --}}
             @if (session('success'))
@@ -224,7 +344,7 @@
                                                         <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                                                             <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" />
                                                         </svg>
-                                                        Sudah dibaca
+                                                        Sudah dibaca{{ $pengajuan->read_at ? ' · ' . $pengajuan->read_at->translatedFormat('d M, H:i') : '' }}
                                                     </span>
                                                 @else
                                                     <span class="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 ring-1 ring-slate-200">
